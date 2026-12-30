@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Siz Uchun — Zilola</title>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #2b122c 0%, #140818 45%, #07030a 100%);
+      font-family: 'Montserrat', sans-serif;
+      color: #fff;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .open-btn {
+      position: fixed;
+      bottom: max(18%, env(safe-area-inset-bottom) + 40px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      padding: 13px 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 180, 215, 0.55);
+      background: rgba(255, 105, 180, 0.16);
+      color: #ffe3f1;
+      font-size: clamp(12px, 3.2vw, 14px);
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 0 22px rgba(255, 90, 160, 0.35);
+      transition: all 0.35s ease;
+      white-space: nowrap;
+    }
+
+    .open-btn:active {
+      transform: translateX(-50%) scale(0.95);
+      background: rgba(255, 105, 180, 0.32);
+    }
+
+    .open-btn.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(15px);
+    }
+
+    .overlay-text {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 16px;
+    }
+
+    .for-you-label {
+      font-size: clamp(20px, 6vw, 28px);
+      font-weight: 600;
+      letter-spacing: 4px;
+      color: #fff2f8;
+      text-shadow: 0 0 18px rgba(255, 120, 180, 0.85), 0 0 35px rgba(255, 190, 120, 0.5);
+      margin-top: clamp(48px, 12vw, 72px);
+      transition: opacity 0.8s ease;
+    }
+
+    .name-text {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(0.92);
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(54px, 14vw, 118px);
+      color: #ffd6e9;
+      text-shadow:
+        0 0 14px rgba(255, 105, 180, 0.9),
+        0 0 32px rgba(255, 70, 150, 0.75),
+        0 0 60px rgba(255, 50, 120, 0.45);
+      opacity: 0;
+      transition: opacity 1.1s ease, top 1.2s ease, transform 1.2s ease;
+      white-space: nowrap;
+    }
+
+    .name-text.show-center {
+      opacity: 1;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .name-text.show-bottom {
+      opacity: 1;
+      top: 78%;
+      transform: translate(-50%, -50%) scale(0.76);
+    }
+
+    .subtitle {
+      position: fixed;
+      left: 50%;
+      top: 68%;
+      transform: translate(-50%, -50%);
+      font-size: clamp(11px, 3vw, 13px);
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: rgba(255, 220, 238, 0.9);
+      text-shadow: 0 0 12px rgba(255, 110, 175, 0.8);
+      opacity: 0;
+      transition: opacity 1.2s ease;
+    }
+
+    .subtitle.show {
+      opacity: 1;
+    }
+
+    .heart-seal {
+      position: fixed;
+      left: 50%;
+      top: 46.5%;
+      transform: translate(-50%, -50%);
+      font-size: clamp(20px, 5.5vw, 26px);
+      color: #ff69b4;
+      text-shadow: 0 0 16px #ff4da6, 0 0 28px #ff1a8c;
+      z-index: 6;
+      pointer-events: none;
+      animation: pulse 1.8s infinite ease-in-out;
+      transition: opacity 0.6s ease;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.18); }
+    }
+
+    .hidden-el {
+      opacity: 0 !important;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="scene"></canvas>
+
+  <div class="overlay-text">
+    <div id="forYou" class="for-you-label">FOR YOU</div>
+    <div id="heart" class="heart-seal">❤</div>
+    <div id="subtitle" class="subtitle">Siz uchun</div>
+    <div id="nameText" class="name-text">Zilola</div>
+  </div>
+
+  <button id="openBtn" class="open-btn">Konvertni oching</button>
+
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+
+    const openBtn = document.getElementById('openBtn');
+    const forYouEl = document.getElementById('forYou');
+    const heartEl = document.getElementById('heart');
+    const nameTextEl = document.getElementById('nameText');
+    const subtitleEl = document.getElementById('subtitle');
+
+    let W, H, CX, CY, isMobile;
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      isMobile = W < 600;
+
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      CX = W / 2;
+      CY = H / 2;
+    }
+    window.addEventListener('resize', () => {
+      resize();
+      if (stage === 0) setTargets(getEnvelopePoint);
+      if (stage === 3) setTargets(getFlowerPoint);
+    });
+    resize();
+
+    let stage = 0;
+    let time = 0;
+    let userRotY = 0;
+    let isDragging = false;
+    let lastX = 0;
+
+    window.addEventListener('mousedown', (e) => { isDragging = true; lastX = e.clientX; });
+    window.addEventListener('mouseup', () => { isDragging = false; });
+    window.addEventListener('mousemove', (e) => {
+      if (isDragging && stage === 3) {
+        userRotY += (e.clientX - lastX) * 0.008;
+        lastX = e.clientX;
+      }
+    });
+
+    window.addEventListener('touchstart', (e) => {
+      isDragging = true;
+      lastX = e.touches[0].clientX;
+    }, { passive: true });
+    window.addEventListener('touchend', () => { isDragging = false; });
+    window.addEventListener('touchmove', (e) => {
+      if (isDragging && stage === 3) {
+        userRotY += (e.touches[0].clientX - lastX) * 0.01;
+        lastX = e.touches[0].clientX;
+      }
+    }, { passive: true });
+
+    const stars = Array.from({ length: isMobile ? 100 : 160 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 1.4 + 0.3,
+      a: Math.random(),
+      s: Math.random() * 0.015 + 0.005
+    }));
+
+    const COUNT = isMobile ? 1100 : 1800;
+    const particles = [];
+
+    function getEnvelopePoint(i) {
+      const w = Math.min(W * 0.78, 420);
+      const h = w * 0.62;
+      const group = i % 6;
+      let x = 0, y = 0;
+
+      if (group === 0) {
+        x = (Math.random() - 0.5) * w;
+        y = -h / 2 + (Math.random() - 0.5) * 4;
+      } else if (group === 1) {
+        x = (Math.random() - 0.5) * w;
+        y = h / 2 + (Math.random() - 0.5) * 4;
+      } else if (group === 2) {
+        x = -w / 2 + (Math.random() - 0.5) * 4;
+        y = (Math.random() - 0.5) * h;
+      } else if (group === 3) {
+        x = w / 2 + (Math.random() - 0.5) * 4;
+        y = (Math.random() - 0.5) * h;
+      } else if (group === 4) {
+        const s = Math.random();
+        if (Math.random() > 0.5) {
+          x = -w / 2 + s * (w / 2);
+          y = -h / 2 + s * (h * 0.52);
+        } else {
+          x = w / 2 - s * (w / 2);
+          y = -h / 2 + s * (h * 0.52);
+        }
+      } else {
+        x = (Math.random() - 0.5) * w * 0.96;
+        y = (Math.random() - 0.5) * h * 0.94;
+      }
+
+      const color = Math.random() > 0.35 ? '#ffd4a3' : '#ff99c8';
+      return { x, y, z: (Math.random() - 0.5) * 20, color };
+    }
+
+    function getVortexPoint(i) {
+      const angle = i * 0.12;
+      const radius = 20 + Math.pow(Math.random(), 0.7) * Math.min(W, H) * 0.38;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      const y = (Math.random() - 0.5) * 24;
+      const color = Math.random() > 0.4 ? '#ff2a7f' : '#ff99c8';
+      return { x, y, z, color };
+    }
+
+    function getFlowerPoint(i) {
+      const minDim = Math.min(W, H);
+      if (i < COUNT * 0.74) {
+        const phi = Math.acos(1 - 2 * Math.random());
+        const theta = Math.random() * Math.PI * 2;
+        const rBase = minDim * (isMobile ? 0.22 : 0.16);
+        const petalWave = 1 + 0.28 * Math.sin(theta * 5) * Math.sin(phi * 3);
+        const r = rBase * petalWave * (0.55 + 0.45 * Math.random());
+
+        const x = r * Math.sin(phi) * Math.cos(theta);
+        const y = r * Math.cos(phi) - minDim * 0.16;
+        const z = r * Math.sin(phi) * Math.sin(theta);
+
+        const colors = ['#ff1a75', '#ff4da6', '#ff99cc', '#ffe6f2'];
+        return { x, y, z, color: colors[Math.floor(Math.random() * colors.length)] };
+      } else if (i < COUNT * 0.90) {
+        const t = Math.random();
+        const y = -minDim * 0.02 + t * minDim * 0.32;
+        const x = Math.sin(t * 3) * 8 + (Math.random() - 0.5) * 6;
+        const z = (Math.random() - 0.5) * 6;
+        return { x, y, z, color: Math.random() > 0.4 ? '#2ecc71' : '#7bed9f' };
+      } else {
+        const side = i % 2 === 0 ? 1 : -1;
+        const t = Math.random();
+        const x = side * (10 + t * (isMobile ? 38 : 50));
+        const y = minDim * 0.12 + side * 10 - Math.sin(t * Math.PI) * 16 + (Math.random() - 0.5) * 10;
+        const z = (Math.random() - 0.5) * 16;
+        return { x, y, z, color: '#27ae60' };
+      }
+    }
+
+    for (let i = 0; i < COUNT; i++) {
+      const p = getEnvelopePoint(i);
+      particles.push({
+        x: p.x + (Math.random() - 0.5) * 160,
+        y: p.y + (Math.random() - 0.5) * 160,
+        z: p.z,
+        tx: p.x,
+        ty: p.y,
+        tz: p.z,
+        color: p.color,
+        targetColor: p.color,
+        size: Math.random() * 2 + 0.9,
+        vAngle: Math.random() * Math.PI * 2,
+        vRadius: 25 + Math.random() * (Math.min(W, H) * 0.35)
+      });
+    }
+
+    function setTargets(generator) {
+      for (let i = 0; i < COUNT; i++) {
+        const t = generator(i);
+        particles[i].tx = t.x;
+        particles[i].ty = t.y;
+        particles[i].tz = t.z;
+        particles[i].targetColor = t.color;
+      }
+    }
+
+    function startAnimation() {
+      if (stage !== 0) return;
+
+      stage = 1;
+      openBtn.classList.add('hidden');
+      forYouEl.classList.add('hidden-el');
+      heartEl.classList.add('hidden-el');
+      setTargets(getVortexPoint);
+
+      setTimeout(() => {
+        stage = 2;
+        nameTextEl.classList.add('show-center');
+      }, 3000);
+
+      setTimeout(() => {
+        stage = 3;
+        setTargets(getFlowerPoint);
+        nameTextEl.classList.remove('show-center');
+        nameTextEl.classList.add('show-bottom');
+        subtitleEl.classList.add('show');
+      }, 6200);
+    }
+
+    openBtn.addEventListener('click', startAnimation);
+    openBtn.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      startAnimation();
+    });
+
+    function animate() {
+      time += 0.016;
+      ctx.clearRect(0, 0, W, H);
+
+      for (const s of stars) {
+        s.a += s.s;
+        const alpha = 0.25 + 0.65 * Math.abs(Math.sin(s.a));
+        ctx.fillStyle = `rgba(255, 240, 250, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (let i = 0; i < COUNT; i++) {
+        const p = particles[i];
+
+        if (stage === 1) {
+          p.vAngle += 0.035;
+          p.tx = Math.cos(p.vAngle) * p.vRadius;
+          p.tz = Math.sin(p.vAngle) * p.vRadius;
+          p.ty = Math.sin(p.vAngle * 2 + time) * 18;
+        }
+
+        const speed = stage === 2 ? 0.025 : 0.06;
+        p.x += (p.tx - p.x) * speed;
+        p.y += (p.ty - p.y) * speed;
+        p.z += (p.tz - p.z) * speed;
+
+        let rx = p.x;
+        let ry = p.y;
+        let rz = p.z;
+
+        if (stage === 1) {
+          const tilt = 1.05;
+          const ny = ry * Math.cos(tilt) - rz * Math.sin(tilt);
+          const nz = ry * Math.sin(tilt) + rz * Math.cos(tilt);
+          ry = ny;
+          rz = nz;
+        } else if (stage === 3) {
+          const rotY = time * 0.45 + userRotY;
+          const nx = rx * Math.cos(rotY) - rz * Math.sin(rotY);
+          const nz = rx * Math.sin(rotY) + rz * Math.cos(rotY);
+          rx = nx;
+          rz = nz;
+        }
+
+        const fov = isMobile ? 480 : 600;
+        const scale = fov / (fov + rz + 200);
+        const sx = CX + rx * scale;
+        const sy = CY + ry * scale;
+
+        let alpha = 0.88;
+        if (stage === 2) alpha = 0.25;
+
+        ctx.globalAlpha = Math.max(0.05, Math.min(1, alpha * scale));
+        ctx.fillStyle = p.targetColor;
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(0.5, p.size * scale), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
